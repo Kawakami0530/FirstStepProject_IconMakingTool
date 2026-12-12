@@ -102,22 +102,22 @@ function multiLayout(group, count) {
   if (group === "vocal") {
     const columns = count <= 3 ? count : Math.ceil(count / 2);
     const rows = Math.ceil(count / columns);
-    const size = Math.min(600, (990 - (columns - 1) * 34) / columns,
-      rows === 2 ? 300 : 600);
+    const size = Math.min(650, (1120 - (columns - 1) * 32) / columns,
+      rows === 2 ? 340 : 650);
     return Array.from({ length: count }, (_, index) => {
       const row = Math.floor(index / columns);
       const items = Math.min(columns, count - row * columns);
-      const rowWidth = items * size + (items - 1) * 34;
-      return { x: 90 + (990 - rowWidth) / 2 + (index % columns) * (size + 34),
-        y: 165 + row * (size + 82), size };
+      const rowWidth = items * size + (items - 1) * 32;
+      return { x: 70 + (1120 - rowWidth) / 2 + (index % columns) * (size + 32),
+        y: 220 + row * (size + 110), size };
     });
   }
-  const size = count === 1 ? 460 : count === 2 ? 310 : 205;
-  const gap = 72;
+  const size = count === 1 ? 420 : count === 2 ? 290 : 190;
+  const gap = 100;
   const total = count * size + (count - 1) * gap;
   return Array.from({ length: count }, (_, index) => ({
-    x: 1260 + (550 - size) / 2,
-    y: 165 + (750 - total) / 2 + index * (size + gap), size
+    x: 1390 + (440 - size) / 2,
+    y: 220 + (760 - total) / 2 + index * (size + gap), size
   }));
 }
 
@@ -127,7 +127,7 @@ function drawMultiGroup(group, font, accent) {
   context.save();
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
-  drawRole({ x: group === "vocal" ? 90 : 1260,
+  drawRole({ x: group === "vocal" ? 70 : 1390,
     label: group === "vocal" ? "Vocal" : "Composer", roleSize: 44,
     icon: group === "vocal" ? drawMicrophone : drawNote }, accent, 112);
   let valid = true;
@@ -161,11 +161,11 @@ function drawMultiGroup(group, font, accent) {
     valid = valid && fits;
     if (fits) {
       context.fillStyle = "#fff";
-      context.textAlign = "center";
+      context.textAlign = "left";
       context.textBaseline = "alphabetic";
       context.shadowColor = "#110b22";
       context.shadowBlur = 8;
-      context.fillText(value, x + size / 2, y + size + 16 + Math.min(66, Math.round(size * 0.14)));
+      context.fillText(value, x, y - 22);
       context.shadowBlur = 0;
     }
   });
@@ -406,7 +406,7 @@ function drawPerformer(performer, font, accent) {
 }
 
 function drawCollaborationMark(accent) {
-  const x = multiMode ? 1170 : 985;
+  const x = multiMode ? 1280 : 985;
   const y = 544;
   const lineEnd = multiMode ? 78 : 155;
   const lineStart = multiMode ? 40 : 62;
