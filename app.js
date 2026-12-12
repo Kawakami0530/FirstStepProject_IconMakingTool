@@ -100,7 +100,7 @@ function activePerformers() {
 
 function multiLayout(group, count) {
   if (group === "vocal") {
-    const columns = count <= 3 ? count : Math.ceil(count / 2);
+    const columns = count <= 2 ? count : Math.ceil(count / 2);
     const rows = Math.ceil(count / columns);
     const size = Math.min(650, (1120 - (columns - 1) * 32) / columns,
       rows === 2 ? 340 : 650);
