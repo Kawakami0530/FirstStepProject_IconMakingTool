@@ -98,18 +98,24 @@ function activePerformers() {
   );
 }
 
-function multiLayout(group, count) {
+function multiLayout(group, count, composerCount = 1) {
   if (group === "vocal") {
     const columns = count <= 2 ? count : Math.ceil(count / 2);
     const rows = Math.ceil(count / columns);
     const size = Math.min(650, (1120 - (columns - 1) * 32) / columns,
       rows === 2 ? 340 : 650);
+    let top = 220;
+    if (count === 2) {
+      const composers = multiLayout("composer", composerCount);
+      const last = composers[composers.length - 1];
+      top = last.y + last.size - size;
+    }
     return Array.from({ length: count }, (_, index) => {
       const row = Math.floor(index / columns);
       const items = Math.min(columns, count - row * columns);
       const rowWidth = items * size + (items - 1) * 32;
       return { x: 70 + (1120 - rowWidth) / 2 + (index % columns) * (size + 32),
-        y: 220 + row * (size + 110), size };
+        y: top + row * (size + 110), size };
     });
   }
   const size = count === 1 ? 420 : count === 2 ? 290 : 190;
@@ -123,7 +129,7 @@ function multiLayout(group, count) {
 
 function drawMultiGroup(group, font, accent) {
   const people = activePerformers().filter(person => person.group === group);
-  const layout = multiLayout(group, people.length);
+  const layout = multiLayout(group, people.length, Number(document.querySelector("#composer-count").value));
   context.save();
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
