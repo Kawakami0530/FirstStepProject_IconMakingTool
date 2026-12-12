@@ -58,3 +58,11 @@ button { font: inherit; cursor: pointer; }
   .preview { position: static; }
   .download { width: 100%; }
 }
+
+.page-switch { display: flex; gap: 8px; margin-top: 18px; }
+.page-switch a { padding: 7px 12px; border: 1px solid #4d435d; border-radius: 7px; color: #ddd0ef; text-decoration: none; font-size: .85rem; }
+.page-switch a[aria-current=page] { background: #d5c1ff; color: #211737; border-color: #d5c1ff; }
+.members { display: grid; gap: 14px; margin-top: 12px; }
+.member { display: grid; gap: 7px; min-width: 0; }
+.member[hidden] { display: none; }
+.member label { margin: 0; font-size: .75rem; }

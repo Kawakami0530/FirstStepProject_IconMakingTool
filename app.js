@@ -49,7 +49,40 @@ function selectedFont() {
 const roleFont = "system-ui, sans-serif";
 const bottomLine = 865;
 const composerSize = 460;
-const performers = [
+const multiMode = document.body.dataset.mode === "multi";
+
+function createMemberInputs(group, label, maximum) {
+  const container = document.querySelector(`#${group}-members`);
+  return Array.from({ length: maximum }, (_, index) => {
+    const id = `${group}-${index + 1}`;
+    const panel = document.createElement("div");
+    panel.className = "member";
+    panel.hidden = index > 0;
+    const heading = document.createElement("label");
+    heading.htmlFor = `${id}-name`;
+    heading.textContent = `${label} ${index + 1}`;
+    const name = document.createElement("input");
+    name.id = `${id}-name`;
+    name.type = "text";
+    name.autocomplete = "off";
+    name.placeholder = `${label}名`;
+    const image = document.createElement("input");
+    image.id = id;
+    image.type = "file";
+    image.accept = "image/*";
+    image.setAttribute("aria-label", `${label}${index + 1}のアイコン画像`);
+    panel.append(heading, name, image);
+    container.append(panel);
+    return { id, group, index, panel, name, image: null };
+  });
+}
+
+const members = multiMode ? [
+  ...createMemberInputs("vocal", "ボーカル", 6),
+  ...createMemberInputs("composer", "コンポーザー", 3)
+] : [];
+
+const performers = multiMode ? [] : [
   { id: "vocal", label: "Vocal", icon: drawMicrophone, x: 172, y: 91, size: 620, nameSize: 96, roleSize: 50 },
   { id: "composer", label: "Composer", icon: drawNote, x: 1215, y: bottomLine - composerSize, size: composerSize, nameSize: 70, roleSize: 44, textAbove: true }
 ].map(performer => ({
@@ -57,6 +90,88 @@ const performers = [
   image: null,
   name: document.querySelector(`#${performer.id}-name`)
 }));
+
+function activePerformers() {
+  if (!multiMode) return performers;
+  return members.filter(member =>
+    member.index < Number(document.querySelector(`#${member.group}-count`).value)
+  );
+}
+
+function multiLayout(group, count) {
+  if (group === "vocal") {
+    const columns = count <= 3 ? count : Math.ceil(count / 2);
+    const rows = Math.ceil(count / columns);
+    const size = Math.min(600, (990 - (columns - 1) * 34) / columns,
+      rows === 2 ? 300 : 600);
+    return Array.from({ length: count }, (_, index) => {
+      const row = Math.floor(index / columns);
+      const items = Math.min(columns, count - row * columns);
+      const rowWidth = items * size + (items - 1) * 34;
+      return { x: 90 + (990 - rowWidth) / 2 + (index % columns) * (size + 34),
+        y: 165 + row * (size + 82), size };
+    });
+  }
+  const size = count === 1 ? 460 : count === 2 ? 310 : 205;
+  const gap = 72;
+  const total = count * size + (count - 1) * gap;
+  return Array.from({ length: count }, (_, index) => ({
+    x: 1260 + (550 - size) / 2,
+    y: 165 + (750 - total) / 2 + index * (size + gap), size
+  }));
+}
+
+function drawMultiGroup(group, font, accent) {
+  const people = activePerformers().filter(person => person.group === group);
+  const layout = multiLayout(group, people.length);
+  context.save();
+  context.textAlign = "left";
+  context.textBaseline = "alphabetic";
+  drawRole({ x: group === "vocal" ? 90 : 1260,
+    label: group === "vocal" ? "Vocal" : "Composer", roleSize: 44,
+    icon: group === "vocal" ? drawMicrophone : drawNote }, accent, 112);
+  let valid = true;
+  people.forEach((person, index) => {
+    const { x, y, size } = layout[index];
+    context.save();
+    context.beginPath();
+    context.roundRect(x, y, size, size, 14);
+    context.clip();
+    if (person.image) cover(person.image, x, y, size, size);
+    else {
+      context.fillStyle = "#171326b3";
+      context.fillRect(x, y, size, size);
+      context.fillStyle = "#e6daf8";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.font = `500 26px ${roleFont}`;
+      context.fillText(String(index + 1), x + size / 2, y + size / 2);
+    }
+    context.restore();
+    const value = person.name.value.trim();
+    let fontSize = Math.min(66, Math.round(size * 0.14));
+    while (fontSize >= 24) {
+      context.font = `${font.weight} ${fontSize}px "${font.family}", ${font.fallback}`;
+      const metrics = context.measureText(value);
+      if (Math.max(metrics.width, metrics.actualBoundingBoxRight ?? 0) <= size) break;
+      fontSize -= 2;
+    }
+    const fits = fontSize >= 24;
+    person.name.setCustomValidity(fits ? "" : "画像に収まるよう名前を短くしてください。");
+    valid = valid && fits;
+    if (fits) {
+      context.fillStyle = "#fff";
+      context.textAlign = "center";
+      context.textBaseline = "alphabetic";
+      context.shadowColor = "#110b22";
+      context.shadowBlur = 8;
+      context.fillText(value, x + size / 2, y + size + 16 + Math.min(66, Math.round(size * 0.14)));
+      context.shadowBlur = 0;
+    }
+  });
+  context.restore();
+  return valid;
+}
 
 function cover(image, x, y, width, height) {
   const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
@@ -291,16 +406,18 @@ function drawPerformer(performer, font, accent) {
 }
 
 function drawCollaborationMark(accent) {
-  const x = 985;
+  const x = multiMode ? 1170 : 985;
   const y = 544;
+  const lineEnd = multiMode ? 78 : 155;
+  const lineStart = multiMode ? 40 : 62;
   context.save();
   context.shadowColor = "#181023";
   context.shadowBlur = 6;
   context.beginPath();
-  context.moveTo(x - 155, y);
-  context.lineTo(x - 62, y);
-  context.moveTo(x + 62, y);
-  context.lineTo(x + 155, y);
+  context.moveTo(x - lineEnd, y);
+  context.lineTo(x - lineStart, y);
+  context.moveTo(x + lineStart, y);
+  context.lineTo(x + lineEnd, y);
   context.strokeStyle = accent + "c0";
   context.lineWidth = 2;
   context.stroke();
@@ -333,12 +450,19 @@ function render() {
   drawCollaborationMark(accent);
   let ready = true;
   let longName = false;
-  for (const performer of performers) {
+  for (const performer of activePerformers()) {
     const name = performer.name.value.trim();
-    const fits = drawPerformer(performer, font, accent);
+    const fits = multiMode || drawPerformer(performer, font, accent);
     longName ||= !fits;
     ready &&= Boolean(performer.image && name && fits);
     performer.name.setCustomValidity(fits ? "" : "画像に収まるよう名前を短くしてください。");
+  }
+
+  if (multiMode) {
+    const vocalsFit = drawMultiGroup("vocal", font, accent);
+    const composersFit = drawMultiGroup("composer", font, accent);
+    longName = !vocalsFit || !composersFit;
+    ready = ready && !longName;
   }
 
   if (logoToggle.checked && logoReady) {
@@ -365,7 +489,7 @@ function render() {
     context.fillText(caption, captionX, captionY);
     context.restore();
   }
-  save.disabled = !ready || (logoToggle.checked && !logoReady) || pending.size > 0 || exporting || fontLoading;
+  save.disabled = !ready || (logoToggle.checked && !logoReady) || [...pending].some(id => id === "background" || activePerformers().some(person => person.id === id)) || exporting || fontLoading;
   return longName;
 }
 
@@ -434,7 +558,7 @@ updatePresetButtons();
 effectSelect.addEventListener("change", render);
 async function refreshNameFonts() {
   const request = ++fontRequest;
-  const text = performers.map(performer => performer.name.value.trim()).join("");
+  const text = activePerformers().map(performer => performer.name.value.trim()).join("");
   const font = selectedFont();
   fontLoading = Boolean(text);
   status.textContent = "";
@@ -462,9 +586,20 @@ bindImage("background", image => {
   updatePresetButtons();
 });
 
-for (const performer of performers) {
+for (const performer of multiMode ? members : performers) {
   bindImage(performer.id, image => { performer.image = image; });
   performer.name.addEventListener("input", refreshNameFonts);
+}
+
+if (multiMode) {
+  for (const group of ["vocal", "composer"]) {
+    document.querySelector(`#${group}-count`).addEventListener("change", () => {
+      for (const person of members.filter(person => person.group === group)) {
+        person.panel.hidden = person.index >= Number(document.querySelector(`#${group}-count`).value);
+      }
+      refreshNameFonts();
+    });
+  }
 }
 
 logoToggle.addEventListener("change", () => {
@@ -494,7 +629,7 @@ save.addEventListener("click", () => {
     }
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.download = "first-step-project.png";
+    link.download = multiMode ? "first-step-project-multi.png" : "first-step-project.png";
     link.href = url;
     document.body.append(link);
     link.click();
@@ -513,6 +648,10 @@ window.addEventListener("pageshow", () => {
   effectSelect.value = "";
   fontSelect.value = "sans";
   logoToggle.checked = true;
+  if (multiMode) {
+    for (const group of ["vocal", "composer"]) document.querySelector(`#${group}-count`).value = "1";
+    for (const person of members) person.panel.hidden = person.index > 0;
+  }
   render();
 }, { once: true });
 render();
