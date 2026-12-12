@@ -57,7 +57,7 @@ function createMemberInputs(group, label, maximum) {
     const id = `${group}-${index + 1}`;
     const panel = document.createElement("div");
     panel.className = "member";
-    panel.hidden = index > 0;
+    panel.hidden = index >= Number(document.querySelector(`#${group}-count`).value);
     const heading = document.createElement("label");
     heading.htmlFor = `${id}-name`;
     heading.textContent = `${label} ${index + 1}`;
@@ -649,8 +649,12 @@ window.addEventListener("pageshow", () => {
   fontSelect.value = "sans";
   logoToggle.checked = true;
   if (multiMode) {
-    for (const group of ["vocal", "composer"]) document.querySelector(`#${group}-count`).value = "1";
-    for (const person of members) person.panel.hidden = person.index > 0;
+    for (const group of ["vocal", "composer"]) {
+      document.querySelector(`#${group}-count`).value = group === "vocal" ? "6" : "1";
+    }
+    for (const person of members) {
+      person.panel.hidden = person.index >= Number(document.querySelector(`#${person.group}-count`).value);
+    }
   }
   render();
 }, { once: true });
